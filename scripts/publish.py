@@ -19,6 +19,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import time
@@ -37,6 +38,10 @@ EXPLORE_MAX_AGE = dt.timedelta(days=7)
 WRITTEN = ["curation/wikidata_matches.csv", "curation/artwork_years.csv"]
 CODE = ["site", "aotd", "scripts"]  # uncommitted changes here hold back a deploy
 STAMP = ROOT / "data" / "last-deploy.json"
+# Output lines kept out of the log: the build lists every page (~5,000 lines a deploy,
+# enough to push the refresh log past its cap), and spinners repeat their frames.
+NOISE = re.compile(r"^\S*\s*[├└│]|^\s*$|^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]")
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
 def keys_digest(keys):
@@ -58,7 +63,13 @@ def step(cmd, dry_run):
         print("   (dry run)")
         return
     start = time.time()
-    if subprocess.run([str(c) for c in cmd], cwd=ROOT).returncode:
+    proc = subprocess.Popen([str(c) for c in cmd], cwd=ROOT, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors="replace")
+    for line in proc.stdout:  # leave out Astro's line per page and the CLIs' spinners
+        line = ANSI.sub("", line)
+        if not NOISE.search(line):
+            print(line, end="", flush=True)
+    if proc.wait():
         sys.exit(f"{Path(cmd[1] if cmd[0] == VENV_PY else cmd[0]).name} failed; see above")
     print(f"   ({time.time() - start:.0f}s)")
 
