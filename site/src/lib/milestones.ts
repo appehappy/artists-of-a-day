@@ -170,16 +170,21 @@ export const MILESTONES: Milestone[] = [
   // 2000 onwards
   { year: 2007, label: "The camera phone", note: "Everyone is a photographer", medium: "photography",
     about: "Phones had carried cameras since around 2000, but the iPhone in 2007 put a good camera, a screen to see the picture on and the internet in the same pocket. Within a few years more photographs were being taken each year than in the whole history of film.",
-    from: 2007, to: 2016, only: ["photography"] },
+    from: 2007, to: 2016, only: ["photography"],
+    // Each shoots on a phone, as their posts say; their works are undated, hence @any.
+    artists: ["jian-wang@any", "nikolator-nikolai-muth@any", "yang-cao@any"] },
   { year: 2010, label: "The feed", note: "Instagram makes images social", medium: "photography",
     about: "Instagram launched in October 2010 and had a million users within weeks. Square crops and filters, then the endless scroll: images were made to be shared and seen at once, and artists began to find audiences, and buyers, there directly.",
-    from: 2010, to: 2026, only: ["photography"] },
+    from: 2010, to: 2026, only: ["photography"],
+    // Sharing square pictures on Instagram since December 2010 (his works: c. 2015).
+    artists: ["sebastian-weiss@any"] },
   { year: 2021, label: "NFTs", note: "Digital works bought and sold", medium: "media",
     about: "In March 2021 Beeple's Everydays: The First 5000 Days sold at Christie's for $69 million as an NFT, a token on a blockchain that records who owns a digital file. A boom in crypto art followed, and then a steep fall from 2022.",
     from: 2020, to: 2026, artists: ["vratislav-pecka"] },
   { year: 2022, label: "Generative images", note: "Pictures made from words", medium: "media",
     about: "In 2022 DALL·E 2, Midjourney and Stable Diffusion put image-making from typed descriptions in anyone's hands. They opened an argument that is still going on, about authorship, artists' work used for training, and what an image made this way is.",
-    from: 2021, to: 2026 },
+    from: 2021, to: 2026,
+    artists: ["franck-gerard"] }, // portraits made with generative AI, 2023–24
 ];
 
 export const momentSlug = (ms: Milestone) => ms.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
