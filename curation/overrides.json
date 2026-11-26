@@ -28,5 +28,15 @@
   },
   "image_medium": {
     "_doc": "\"post id/url_hash\" -> painting | drawing | print | sculpture | ceramics | media | photography | graphic | design | exclude (aotd/media.py)"
+  },
+  "image_maker": {
+    "_doc": "theme posts: \"post id/url_hash\" (or \"post id\" for the whole post) -> who made the work: an artist slug, a name, or \"\" for no one. aotd/makers.py credits the rest from their captions.",
+    "4681586414009787926": ""
+  },
+  "maker_alias": {
+    "_doc": "theme posts: a maker as a caption credits them -> the artist slug they have a page under, or the name to show",
+    "Georgii and Vladimir Sternberg": "vladimir-and-georgii-stenberg",
+    "Georgy and Vladimir Stenberg": "vladimir-and-georgii-stenberg",
+    "Greg Heisler": "Gregory Heisler"
   }
 }

@@ -19,9 +19,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from aotd import media  # noqa: E402
+from aotd import makers, media, parse  # noqa: E402
 from aotd.colors import BUCKETS  # noqa: E402
 from aotd.config import DB_PATH  # noqa: E402
+from aotd.enrich import load_overrides  # noqa: E402
 from aotd.manifest import load_downloads  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "site" / "public" / "data"
@@ -76,6 +77,12 @@ def main():
     wikidata = {r["artist_id"]: r for r in db.execute("SELECT * FROM artist_wikidata")}
 
     medium_index = {k: i for i, k in enumerate(media.KEYS)}  # "exclude" -> None
+    # Theme posts gather many makers' works: credit each from its caption (aotd/makers.py)
+    artist_names = makers.ArtistIndex([(a["slug"], a["name"]) for a in artist_rows.values()])
+    artist_name = {a["slug"]: a["name"] for a in artist_rows.values()}
+    artist_slugs = set(artist_name)
+    overrides = load_overrides()   # curation/overrides.json
+    maker_fixes, maker_alias = overrides["image_maker"], overrides["maker_alias"]
 
     def filename(image_row):
         f = files.get((image_row["post_id"], image_row["url_hash"]))
@@ -110,12 +117,26 @@ def main():
                 artist_years.setdefault(artist["id"], []).append(i["year_start"])
             exported[(i["post_id"], i["url_hash"])] = (idx, Path(f["path"]).name)
             row_keys.append((i["post_id"], i["url_hash"]))
+            title = i["title"]
+            if p["kind"] == "theme":
+                fixed = maker_fixes.get(f'{p["id"]}/{i["url_hash"]}', maker_fixes.get(p["id"]))
+                made_by = makers.maker(i["caption_raw"], parse.filename_caption(i["filename"]),
+                                       artist_names) if fixed is None else (fixed, None) if fixed else None
+                credit = made_by and (made_by[1] or artist_name.get(made_by[0], made_by[0]))
+                title = makers.strip_credit(title, credit or None)
+                if made_by and made_by[1]:
+                    alias = maker_alias.get(made_by[1], made_by[1])
+                    made_by = (alias, None) if alias in artist_slugs else (None, alias)
+                elif made_by and made_by[0] not in artist_slugs:   # a name given as an override
+                    made_by = (None, made_by[0])
             artworks.append([idx, Path(f["path"]).name, f["width"], f["height"],
-                             i["year_start"], (i["title"] or "")[:140] or None,
+                             i["year_start"], (title or "")[:140] or None,
                              colours.get((i["post_id"], i["url_hash"]), 0),
                              medium_index.get(i["medium"]), i["year_est"],
                              i["year_end"] if i["year_start"] is not None else None,
                              EST_KIND.get(i["year_basis"], 0) if i["year_start"] is None else 0, 0])
+            if p["kind"] == "theme" and made_by:
+                artworks[-1].append(made_by)   # (slug, None) or (None, name); see below
 
     # A work posted more than once is counted once: every copy after the first is marked.
     row_of = {key: n for n, key in enumerate(row_keys)}
@@ -139,7 +160,7 @@ def main():
     copies = 0
     for n, row in enumerate(artworks):
         if find(n) != n:
-            row[-1] = 1
+            row[11] = 1
             copies += 1
     print(f"later copies of reposted works: {copies}")
 
@@ -162,6 +183,16 @@ def main():
             "era": a["birth_year"] + 35 if a["birth_year"] else
                    (int(statistics.median(years)) if years else None),
         })
+
+    # A theme work's maker: an index into artists when the archive has them, else a name.
+    artist_at = {a["slug"]: n for n, a in enumerate(artists)}
+    credited = 0
+    for row in artworks:
+        if len(row) > 12:
+            slug, name = row[12]
+            row[12] = artist_at[slug] if slug else name
+            credited += 1
+    print(f"theme-post works credited to a maker: {credited}")
 
     # Neighbours: share the most disciplines, then closest in era.
     for a in artists:
@@ -201,7 +232,7 @@ def main():
         ensure_ascii=False, separators=(",", ":")))
     (OUT / "artworks.json").write_text(json.dumps(
         {"columns": ["post", "file", "w", "h", "year", "title", "colours", "medium", "year_est",
-                     "year_end", "est_kind", "copy"],
+                     "year_end", "est_kind", "copy", "maker (theme posts only)"],
          "rows": artworks},
         ensure_ascii=False, separators=(",", ":")))
 

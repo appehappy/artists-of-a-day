@@ -68,7 +68,7 @@ const { title, blurb, orbits } = Astro.props;
   import { loadMosaicData, MosaicView } from "../../lib/mosaic";
   import { orbitLayout } from "../../lib/orbits";
   import { at } from "../../lib/paths";
-  import { imgUrl, lifeDates, thumbUrl, type SimilarMap } from "../../lib/types";
+  import { creditOf, imgUrl, lifeDates, thumbUrl, type SimilarMap } from "../../lib/types";
 
   const ORBIT_WORKS = 12000;
 
@@ -92,7 +92,7 @@ const { title, blurb, orbits } = Astro.props;
       const [pi, , , , year, title] = rows[row];
       const post = site.posts[pi];
       const artist = post.artist ? bySlug.get(post.artist) : undefined;
-      return { post, artist, name: artist?.name ?? post.subject ?? "", work: [title, year].filter(Boolean).join(", ") };
+      return { post, artist, name: creditOf(rows[row], post, site.artists, bySlug).name, work: [title, year].filter(Boolean).join(", ") };
     };
 
     const tip = root.querySelector<HTMLElement>(".tip")!;

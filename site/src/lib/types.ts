@@ -51,9 +51,12 @@ export interface SiteData {
 //  artwork), year_est (undated works: best guess at when it was made), year_end (the
 //  end of a stated range, "1950s" -> 1959), est_kind (how far to trust year_est: 1
 //  close, from the dated works beside it in its post; 2 rough, from look-alikes or the
-//  artist's lifetime), copy (1: a later post of a work the archive already has)]
+//  artist's lifetime), copy (1: a later post of a work the archive already has),
+//  maker (theme posts only, when its caption credits one: an index into SiteData.artists,
+//  or a name the archive has no page for; see creditOf)]
 export type ArtworkRow = [number, string, number, number, number | null, string | null, number,
-                          number | null, number | null, number | null, number, number];
+                          number | null, number | null, number | null, number, number,
+                          (number | string)?];
 
 // Similar works for one post, from /data/similar/<post index>.json
 export type SimilarMap = Record<string, [number, string][]>;
@@ -61,6 +64,27 @@ export type SimilarMap = Record<string, [number, string][]>;
 export const imgUrl = (post: Post, file: string) => image(`img/${post.dir}/${file}`);
 export const thumbUrl = (post: Post, file: string) =>
   image(`thumbs/${post.dir}/${file.replace(/\.[a-z]+$/i, ".webp")}`);
+
+export interface Credit {
+  name: string;
+  artist: Artist | undefined; // when the archive has a page for them
+}
+
+/** Who made a work. On an artist's post, its artist. A theme post gathers many makers, so
+ *  its works are credited from their captions (aotd/makers.py); one that credits no one is
+ *  shown as from the theme: From “African Rock Art”. */
+export function creditOf(r: ArtworkRow, post: Post, artists: Artist[],
+                         bySlug: Map<string, Artist>): Credit {
+  if (post.artist) {
+    const artist = bySlug.get(post.artist);
+    return { name: artist?.name ?? post.subject ?? "", artist };
+  }
+  const m = r[12];
+  if (typeof m === "number") return { name: artists[m].name, artist: artists[m] };
+  if (typeof m === "string") return { name: m, artist: undefined };
+  const theme = post.kind === "theme" && post.subject;
+  return { name: theme ? `From “${post.subject}”` : post.subject ?? "", artist: undefined };
+}
 
 export function lifeDates(a: Pick<Artist, "birth" | "death">): string {
   if (a.birth && a.death) return `${a.birth}–${a.death}`;

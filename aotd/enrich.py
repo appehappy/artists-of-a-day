@@ -25,11 +25,13 @@ MEDIA_SAMPLE = CURATION_DIR / "media_sample.csv"
 def load_overrides():
     """{post_kind: {post_id: kind}, post_subject: {post_id: name},
     image_kind: {"post_id/url_hash": kind}, artist_merge: {slug: canonical slug},
-    image_year: {"post_id/url_hash": "c.1965"}, image_medium: {"post_id/url_hash": "print"}}"""
+    image_year: {"post_id/url_hash": "c.1965"}, image_medium: {"post_id/url_hash": "print"},
+    image_maker: {"post_id/url_hash" or "post_id": artist slug, a name, or "" for none},
+    maker_alias: {name as credited: artist slug or the name to show}}"""
     o = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     return {k: {kk: vv for kk, vv in o.get(k, {}).items() if not kk.startswith("_")}
             for k in ("post_kind", "post_subject", "image_kind", "artist_merge", "image_year",
-                      "image_medium")}
+                      "image_medium", "image_maker", "maker_alias")}
 
 
 def jsonl(path):

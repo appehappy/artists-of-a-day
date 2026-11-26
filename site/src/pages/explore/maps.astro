@@ -152,7 +152,7 @@ const icons: Record<string, string> = {
   import { makeShape, match, SHAPES, type ColourMap, type Match, type ShapeKey } from "../../lib/colourmaps";
   import { loadMosaicData, MosaicView } from "../../lib/mosaic";
   import { at } from "../../lib/paths";
-  import { imgUrl, lifeDates, thumbUrl } from "../../lib/types";
+  import { creditOf, imgUrl, lifeDates, thumbUrl } from "../../lib/types";
 
   let view: MosaicView | null = null;
   document.addEventListener("astro:before-swap", () => { view?.destroy(); view = null; });
@@ -177,7 +177,7 @@ const icons: Record<string, string> = {
       const post = site.posts[pi];
       const artist = post.artist ? bySlug.get(post.artist) : undefined;
       const href = `${at(artist ? `artist/${artist.slug}` : `post/${post.id}`)}?art=${encodeURIComponent(file)}`;
-      return { post, file, artist, href, name: artist?.name ?? post.subject ?? "",
+      return { post, file, artist, href, name: creditOf(rows[row], post, site.artists, bySlug).name,
                work: [title, year].filter(Boolean).join(", ") };
     };
 

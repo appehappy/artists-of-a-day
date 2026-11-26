@@ -325,7 +325,7 @@ const SHORT: Record<string, string> = {
   } from "../lib/century";
   import { MILESTONES, momentSlug, momentWorks, type Milestone } from "../lib/milestones";
   import { at } from "../lib/paths";
-  import { thumbUrl, type ArtworkRow } from "../lib/types";
+  import { creditOf, thumbUrl, type ArtworkRow } from "../lib/types";
 
   const SVG = "http://www.w3.org/2000/svg";
   // Geometry in viewBox units (a pixel at full width): 37-unit slots 4 apart, inset 5.5
@@ -714,7 +714,7 @@ const SHORT: Record<string, string> = {
         a.href = at(artist ? `artist/${artist.slug}` : `post/${post.id}`) + `?art=${encodeURIComponent(file)}&p=${pi}`;
         a.style.setProperty("--k", String(k));
         a.style.setProperty("--c", `var(--m${r[7]})`);
-        const name = artist?.name ?? post.subject ?? "";
+        const name = creditOf(r, post, site.artists, artistBySlug).name;
         a.title = [name, title, whenOf(r)].filter(Boolean).join(" — ");
         const pic = document.createElement("span");
         pic.className = "pic";
@@ -993,7 +993,6 @@ const SHORT: Record<string, string> = {
         return;
       }
       const post = site.posts[r[0]];
-      const artist = post.artist ? artistBySlug.get(post.artist) : undefined;
       const k = Math.min(264 / r[2], 250 / r[3]);
       const c = t[lead], all = t.reduce((n, x) => n + count(x), 0);
       const meta = m != null
@@ -1001,7 +1000,7 @@ const SHORT: Record<string, string> = {
         : `${label} · one of ${plural(all, "work")}`;
       lens.innerHTML =
         `<span class="lens-pic" style="width:${Math.round(r[2] * k)}px;height:${Math.round(r[3] * k)}px"><img alt="" src="${thumbUrl(post, r[1])}"></span>` +
-        `<b>${esc(artist?.name ?? post.subject ?? "")}</b>` +
+        `<b>${esc(creditOf(r, post, site.artists, artistBySlug).name)}</b>` +
         `<span class="lens-title">${esc([r[5], whenOf(r)].filter(Boolean).join(", "))}</span>` +
         `<span class="lens-meta" style="--c: var(--m${lead})"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${glyphPath(lead, 16)}" /></svg>${meta}</span>`;
     }

@@ -141,7 +141,7 @@ import clearIcon from "../icons/x.svg";
   import { overflowRow } from "../lib/overflow";
   import { at } from "../lib/paths";
   import { eraOf } from "../lib/eras";
-  import { artworkHasColour, thumbUrl, type ArtworkRow, type Post } from "../lib/types";
+  import { artworkHasColour, creditOf, thumbUrl, type ArtworkRow, type Post } from "../lib/types";
 
   const BATCH = 48;
   const luminance = (hex: string) => {
@@ -305,13 +305,14 @@ import clearIcon from "../icons/x.svg";
       img.className = "fade";
       img.loading = "lazy";
       img.decoding = "async";
-      img.alt = [title, artist?.name ?? post.subject].filter(Boolean).join(" — ");
+      const credit = creditOf(r, post, site.artists, artistBySlug).name;
+      img.alt = [title, credit].filter(Boolean).join(" — ");
       img.src = thumbUrl(post, file);
       img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
       const cap = document.createElement("div");
       cap.className = "cap";
       const b = document.createElement("b");
-      b.textContent = artist?.name ?? post.subject ?? "";
+      b.textContent = credit;
       cap.append(b, [title, year].filter(Boolean).join(", "));
       a.append(img, cap);
       a.addEventListener("click", () => {
