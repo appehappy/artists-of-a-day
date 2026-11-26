@@ -14,7 +14,8 @@ within the larger ones, are named by CLIP.
 Writes site/public/fields/constellation/:
   stars.bin    Float32 (x, y, size, t) per artwork, in artworks.json order: centre and
                diameter in cells, and its order in the entrance (0–1)
-  galaxy.json  labels (with zoom level) and links between neighbouring systems
+  galaxy.json  labels (with zoom level) and links between neighbouring systems, and
+               the digest of the artwork keys it was built from (publish.py checks it)
 
 Also caches every artwork's 32px tile, which build_colourmaps.py reuses.
 Run after export_site_data.py. Needs the .venv: .venv/bin/python scripts/build_fields.py
@@ -383,7 +384,8 @@ def main():
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     np.concatenate([pos, size[:, None], t[:, None]], 1).astype("<f4").tofile(out / "stars.bin")
-    (out / "galaxy.json").write_text(json.dumps({"count": len(rows), "labels": labels, "links": links}))
+    (out / "galaxy.json").write_text(json.dumps({"count": len(rows), "keys": keys_digest(keys),
+                                                 "labels": labels, "links": links}))
     print(f"constellation: {len(rows)} stars -> {out}")
     if args.preview:
         preview(args.preview, pos, size, tiles, links)

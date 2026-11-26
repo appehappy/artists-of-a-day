@@ -6,7 +6,8 @@ Writes site/public/fields/maps/:
   atlas-NN-L.webp  the same sheet at 1/2, 1/4 and 1/8 size (L = 1, 2, 3): its mipmap
                  levels, so the browser can decode them off the main thread instead
                  of generating them on the GPU mid-animation
-  atlas.json     tile size, tiles per row and per sheet, sheet count
+  atlas.json     tile size, tiles per row and per sheet, sheet count, and the digest
+                 of the artwork keys it was built from (publish.py checks it)
   colour.bin     Float32 OKLab (L, a, b) per artwork: its tile's centre-weighted
                  mean colour, i.e. how it reads from a distance
   signature.bin  Float32 (L, a, b, share) per artwork: the mean OKLab of its tile's
@@ -128,7 +129,8 @@ def main():
             sheet.save(OUT / f"atlas-{s:02d}-{level}.webp", "WEBP", quality=85, method=4)
     (OUT / "atlas.json").write_text(json.dumps({
         "tile": SMALL, "sheet": SHEET, "perRow": PER_ROW, "perSheet": PER_SHEET,
-        "sheets": sheets, "count": len(tiles), "levels": MIP_LEVELS}))
+        "sheets": sheets, "count": len(tiles), "levels": MIP_LEVELS,
+        "keys": keys_digest(keys)}))
 
     mean_colours(tiles).astype("<f4").tofile(OUT / "colour.bin")
     sig = signature_colours(tiles)

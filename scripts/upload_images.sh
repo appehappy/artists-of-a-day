@@ -11,10 +11,13 @@ command -v rclone >/dev/null || { echo "rclone isn't installed: brew install rcl
 remote="${IMAGE_DEST%%:*}"
 rclone listremotes | grep -qx "$remote:" || { echo "No rclone remote '$remote': run rclone config"; exit 1; }
 
+# Live progress in a terminal; in a log (the daily refresh), one summary per folder.
+if [[ -t 1 ]]; then progress=(--progress --stats-one-line); else progress=(--stats-one-line --stats 0 -v); fi
+
 # Caching is set on the pull zone (a year: images never change once published).
 for dir in thumbs img; do
   echo "== $dir"
   rclone copy -L "site/media/$dir" "${IMAGE_DEST}$dir" \
     --transfers "${TRANSFERS:-16}" --checkers 16 --size-only \
-    --progress --stats-one-line "$@"
+    "${progress[@]}" "$@"
 done

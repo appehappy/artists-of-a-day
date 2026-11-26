@@ -65,7 +65,7 @@ python3 scripts/build_db.py                 #          merge enrichment
 .venv/bin/python scripts/classify_media.py  #          medium per artwork (CLIP)
 python3 scripts/build_db.py                 #          merge again
 python3 scripts/export_site_data.py         # site JSON
-.venv/bin/python scripts/build_fields.py    # Constellation: the galaxy layout (~1 min)
+.venv/bin/python scripts/build_fields.py    # Constellation: the galaxy layout (~12 min)
 .venv/bin/python scripts/build_colourmaps.py  # Colour Field + Colour maps: sprite sheets, colours, maps
 python3 -m unittest                         # tests
 ```
@@ -78,9 +78,10 @@ and each step skips work already done):
 ```
 
 It runs automatically every day at 09:00 (or on wake, if the Mac was asleep) via a
-LaunchAgent that calls `scripts/refresh-daily.sh`. Output goes to
-`data/logs/refresh.log`; a notification appears when new posts arrive or a step
-fails. Install or remove it with the commands in
+LaunchAgent that calls `scripts/refresh-daily.sh`, which then puts the new posts online
+with `scripts/publish.py` (see Hosting, Deploying). Output goes to
+`data/logs/refresh.log`; a notification appears when new posts arrive (saying whether
+they're online yet) or a step fails. Install or remove it with the commands in
 `scripts/launchd/local.aotd-archive.refresh.plist`. Run it now with:
 
 ```bash
@@ -133,8 +134,8 @@ ways and slower close up; any input stops them. Selecting a work dims everything
 to 88%, leaving it and its look-alikes lit and joined by fine white lines with a small dot at each end.
 
 **Constellation** is a galaxy of visual likeness, every work a star (built by
-`build_fields.py` into `site/public/fields/constellation/`, not part of `refresh.py`
-yet). CLIP embeddings cluster the works into 48 star systems placed where a UMAP puts
+`build_fields.py` into `site/public/fields/constellation/`; `publish.py` rebuilds it, and
+the Colour maps, once new works have waited a week). CLIP embeddings cluster the works into 48 star systems placed where a UMAP puts
 them; each is a bright core of its most typical works (the biggest stars) fading into a
 halo. Works nearly as alike to a neighbouring system are drawn into streams between the
 two, so related systems collide, and the whole is turned in a gentle swirl. Ringed
@@ -212,10 +213,28 @@ The site is hosted at **archive.appppe.com/experiments/artists-of-a-day/**:
     force = true
   ```
 
-- **Deploying**: the generated data isn't in git, so deploys go from this Mac:
+- **Deploying**: the generated data isn't in git, so deploys go from this Mac. The daily
+  refresh does it by running `scripts/publish.py`, which does only what's needed:
+
+  1. Rebuilds Explore (`build_fields.py`, `build_colourmaps.py`) once new works have
+     waited a week for it, and at once if `artworks.json` no longer starts with the works
+     it was built from: Explore's files are indexed by row, so it would show the wrong
+     works. (New works are appended, so normally it just lacks the newest.) Each rebuild
+     re-runs the galaxy's UMAP, so the systems can move about.
+  2. Commits `curation/wikidata_matches.csv` and `curation/artwork_years.csv` (the files
+     the pipeline writes) on `main` and pushes, unless `main` has commits of yours that
+     aren't pushed yet.
+  3. If the data, Explore or the code at `HEAD` changed since the last deploy
+     (`data/last-deploy.json`), uploads new images and deploys. It never deploys while
+     `site/`, `aotd/` or `scripts/` have uncommitted changes: it says "Not deployed"
+     instead, and the next run (or yours) picks it up.
+
+  Set `AUTO_PUBLISH=0` in `scripts/deploy.env` to keep the daily refresh to the data.
+  By hand:
 
   ```bash
   cp scripts/deploy.env.example scripts/deploy.env   # then fill it in, once
-  scripts/upload_images.sh                           # new images to Bunny
-  scripts/deploy_archive.sh                          # build and deploy the pages
+  .venv/bin/python scripts/publish.py                # all of the above (--dry-run to see first)
+  scripts/upload_images.sh                           # or step by step: new images to Bunny
+  scripts/deploy_archive.sh                          #   and build and deploy the pages
   ```
