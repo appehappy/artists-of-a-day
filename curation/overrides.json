@@ -24,10 +24,17 @@
     "lawren-stewart-harris": "lawren-harris"
   },
   "image_year": {
-    "_doc": "\"post id/url_hash\" -> when the work was made: \"1965\", \"c.1965\", \"1960-65\", \"1950s\"; \"\" marks it undated"
+    "_doc": "\"post id/url_hash\" -> when the work was made: \"1965\", \"c.1965\", \"1960-65\", \"1950s\"; \"\" marks it undated",
+    "4573360261594099625/1e18dfa5a6": ""
   },
   "image_medium": {
-    "_doc": "\"post id/url_hash\" -> painting | drawing | print | sculpture | ceramics | media | photography | graphic | design | exclude (aotd/media.py)"
+    "_doc": "\"post id/url_hash\" -> painting | drawing | print | sculpture | ceramics | media | photography | graphic | design | exclude (aotd/media.py)",
+    "265435593280850150/477b3e6f79": "painting",
+    "4922220407369146746/7ee8ebcff4": "exclude",
+    "4922220407369146746/9ab7c3bbc9": "exclude",
+    "3324840096803956468/5d82da01a5": "exclude",
+    "3324840096803956468/7d6d25ab4c": "exclude",
+    "3324840096803956468/f0c63a2e30": "exclude"
   },
   "image_maker": {
     "_doc": "theme posts: \"post id/url_hash\" (or \"post id\" for the whole post) -> who made the work: an artist slug, a name, or \"\" for no one. aotd/makers.py credits the rest from their captions.",
