@@ -113,8 +113,8 @@ def commit_curation(dry_run):
         print("   (dry run)")
         return
     message = (f"Curation: daily refresh, {dt.date.today():%Y-%m-%d}\n\n"
-               "Wikidata matches and artwork dates for new artists and works, written by\n"
-               "scripts/refresh.py and committed by scripts/publish.py.")
+               "Wikidata matches and artwork dates, from scripts/refresh.py (new artists and\n"
+               "works) and scripts/review.py (reviewed ones). Committed by scripts/publish.py.")
     git("commit", "--quiet", "-m", message, "--only", "--", *WRITTEN)
     # Push only refresh commits: never send on commits of yours that you haven't pushed.
     unpushed = git("log", "--format=%s", "origin/main..HEAD").stdout.splitlines()

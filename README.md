@@ -29,12 +29,12 @@ derived/wikidata_artists.json   Wikidata facts for matched artists
 ```
 
 In the repo, `curation/wikidata_matches.csv` records each artist's Wikidata match;
-edit `needs_review` rows to `confirmed` (fixing `qid` if needed) or `wrong`.
+`needs_review` rows wait for a person, who sets them to `confirmed` (fixing `qid` if
+needed) or `wrong`: see [Reviewing](#reviewing).
 `curation/overrides.json` holds manual fixes (post kind, subject name, image kind,
 artist merges, artwork dates). `curation/artwork_years.csv` holds artwork dates found
 by `match_artwork_years.py` (Wikidata) and `research_artwork_years.py` (web research,
-each with its source URL); set `needs_review` rows to `confirmed` (fixing `year` if
-needed) or `wrong`. `curation/media_sample.csv` holds hand-labelled media for a sample
+each with its source URL), reviewed the same way (fixing `year` if needed). `curation/media_sample.csv` holds hand-labelled media for a sample
 of artworks: it is the test set `classify_media.py` reports its accuracy on, and those labels
 win over CLIP's; correct any other artwork's medium in `overrides.json` (`image_medium`).
 Everything is keyed by stable ids (post id, image `url_hash`, artist
@@ -71,7 +71,7 @@ python3 -m unittest                         # tests
 ```
 
 After that, one command keeps everything current (fetches only new or edited posts,
-and each step skips work already done):
+and each step skips work already done; with no new posts it runs only if `curation/` changed):
 
 ```bash
 .venv/bin/python scripts/refresh.py
@@ -98,6 +98,23 @@ rests on (`year_basis`): the dated works beside it in its post, the artist's oth
 works, dated look-alikes, or the artist's life. How the sources combine, and how well each
 estimate held up against works whose dates are known, is in `aotd/dates.py`. Wikidata replaces parsed life dates where it has a birth year. Posts
 needing a human look are listed in `data/review/flagged_posts.csv`.
+
+### Reviewing
+
+```bash
+python3 scripts/review.py
+```
+
+opens the `needs_review` matches and dates in the browser, one at a time, with the
+artist's works beside what Wikidata or the source says. **Y** confirms, **N** marks it
+wrong, **E** gives another person or year, a number picks from the options, **O** opens the
+source, **P** the blog post, **←** **→** move without deciding and **U** undoes. Works that
+appear more than once in a post are decided together. Each decision is saved to the CSV at
+once, so stop whenever you like. The page is served to this computer only.
+
+The next daily refresh brings decisions into the site: `refresh.py` rebuilds when anything
+in `curation/` has changed since the last build, even with no new posts, and `publish.py`
+commits the two CSVs and deploys. To do it now, run those two in that order.
 
 ## Site
 

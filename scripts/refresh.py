@@ -8,7 +8,10 @@ done, so a run with a few new posts takes minutes:
   → embed_images → match_wikidata → match_artwork_years → build_db (merge) → analyze_embeddings
   → classify_media → build_db (merge) → export_site_data
 
-Usage: .venv/bin/python scripts/refresh.py [--force]   (--force: rebuild even with no new posts)
+With no new posts it does nothing, unless curation/ has changed since the database was
+built (a review, a new override): then it reruns the steps to bring the changes in.
+
+Usage: .venv/bin/python scripts/refresh.py [--force]   (--force: rebuild whatever has changed)
 """
 import argparse
 import sqlite3
@@ -19,9 +22,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from aotd.config import DB_PATH, RAW_DIR  # noqa: E402
+from aotd.config import CURATION_DIR, DB_PATH, DERIVED_DIR, RAW_DIR  # noqa: E402
 
 VENV_PY = ROOT / ".venv" / "bin" / "python"
+FACTS = DERIVED_DIR / "wikidata_artists.json"   # written by match_wikidata.py
 
 
 def run(script, *args):
@@ -43,6 +47,18 @@ def snapshot_state():
     return state
 
 
+def curation_changed():
+    """Curation files edited since the database was built. The pipeline's own writes to
+    them come before its last build_db, so they don't count."""
+    built = {p.name: DB_PATH.stat().st_mtime for p in CURATION_DIR.iterdir()
+             if p.suffix in (".csv", ".json")}
+    # A match confirmed mid-refresh is in the database without its facts, which
+    # match_wikidata.py fetches: so that file is compared with the facts.
+    if "wikidata_matches.csv" in built and FACTS.exists():
+        built["wikidata_matches.csv"] = min(DB_PATH.stat().st_mtime, FACTS.stat().st_mtime)
+    return sorted(name for name, t in built.items() if (CURATION_DIR / name).stat().st_mtime > t)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--force", action="store_true", help="rebuild even if nothing is new")
@@ -56,9 +72,12 @@ def main():
     feed_dir = RAW_DIR / "feed"
     existing = {p.name for p in feed_dir.iterdir()}
     run("fetch_feed.py", "--since", before["latest"])
-    if not args.force and {p.name for p in feed_dir.iterdir()} == existing:
+    edits = curation_changed()
+    if not args.force and not edits and {p.name for p in feed_dir.iterdir()} == existing:
         print("\nAlready up to date.")
         return
+    if edits:
+        print(f"\nBringing in changes to {', '.join(edits)}")
 
     run("build_db.py")
     run("download_images.py")

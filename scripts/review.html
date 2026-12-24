@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review · Artist of the Day Archive</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,100..900&family=Google+Sans:wght@300..700&display=swap">
+<style>
+/* Colours and type are the site's (site/src/styles/global.css) */
+:root {
+  --bg: #f4f1ea; --surface: #fbf9f4; --ink: #1c1a17; --muted: #6f6a61; --line: #ddd7cb;
+  --accent: #c8432a; --tile: #e7e2d7; --yes: #2f6b46;
+  --serif: "Imbue", "Iowan Old Style", Georgia, serif;
+  --sans: "Google Sans", system-ui, -apple-system, sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12110f; --surface: #1a1916; --ink: #eeeae2; --muted: #9b958a; --line: #2f2c27;
+    --accent: #ef6a4c; --tile: #23211d; --yes: #7fc49a;
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+h1, h2, p, dl, dd, ul, ol { margin: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+
+header { display: flex; align-items: center; gap: 24px; padding: 12px 32px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 6px; }
+.tabs button { border: 0; background: none; color: var(--muted); padding: 6px 12px; border-radius: 999px;
+  font-size: 14px; line-height: 20px; transition: color 0.2s, background-color 0.2s; }
+.tabs button:not([aria-pressed="true"]):hover { color: var(--ink); }
+.tabs [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tabs span { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 4px; }
+.progress { flex: 1; height: 3px; border-radius: 3px; background: var(--tile); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transition: transform 0.4s var(--ease); }
+.place { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 32px; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; animation: in 0.25s var(--ease); }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .item { animation: none; } * { transition: none !important; } }
+@media (max-width: 820px) { .item { grid-template-columns: minmax(0, 1fr); gap: 32px; } main, header, footer { padding-inline: 16px; } }
+
+.from { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+h1, .who { font: 400 40px/1.05 var(--serif); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 12px; margin: 16px 0 20px; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.agree { color: var(--yes); } .differ { color: var(--accent); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+
+.works { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 20px; }
+.works button, .shot { display: block; width: 100%; padding: 0; border: 0; background: var(--tile); border-radius: 3px; overflow: hidden; cursor: zoom-in; }
+.works button { aspect-ratio: 1; }
+.works img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shots { display: grid; gap: 8px; }
+.shots.many { grid-template-columns: repeat(2, 1fr); }
+.shot img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+img.gone { visibility: hidden; }
+
+.person { display: flex; gap: 20px; }
+.person > div { flex: 1; min-width: 0; }
+.portrait { flex: none; width: 150px; height: 190px; background: var(--tile); border-radius: 3px; object-fit: cover; object-position: 50% 20%; }
+.options { list-style: none; margin-top: 24px; border-top: 1px solid var(--line); }
+.options button { display: flex; gap: 12px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+.options button:hover { background: var(--surface); }
+.options [aria-pressed="true"] { background: var(--surface); }
+.options [aria-pressed="true"] kbd { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.options small { display: block; font-size: 13px; color: var(--muted); }
+.options img { width: 72px; height: 72px; object-fit: cover; border-radius: 3px; background: var(--tile); }
+.options.pair button { align-items: center; }
+
+.year { font: 400 88px/1 var(--serif); letter-spacing: -0.02em; margin: 4px 0 12px; }
+.note { max-width: 60ch; margin-bottom: 12px; }
+.warn { color: var(--accent); }
+form { display: flex; gap: 8px; margin-top: 24px; }
+form input { width: 260px; max-width: 100%; height: 40px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--muted); border-radius: 0; background: none; outline: none; }
+form input:focus { border-color: var(--accent); }
+form button { height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+
+footer { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 32px; background: var(--bg); border-top: 1px solid var(--line); }
+footer button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; }
+footer button:hover { border-color: var(--muted); }
+footer button:disabled { opacity: 0.4; cursor: default; }
+footer .main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+footer .main kbd { color: inherit; border-color: currentColor; }
+kbd { flex: none; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 12px/18px var(--sans); text-align: center; color: var(--muted); }
+#status { margin-left: auto; font-size: 14px; color: var(--muted); }
+#status.warn { color: var(--accent); }
+.empty { max-width: 56ch; padding-top: 12vh; }
+.empty p { margin-top: 16px; }
+code { font-size: 13px; background: var(--tile); padding: 2px 6px; border-radius: 4px; }
+dialog { max-width: 96vw; max-height: 96vh; padding: 0; border: 0; background: none; cursor: zoom-out; }
+dialog img { display: block; max-width: 96vw; max-height: 96vh; }
+dialog::backdrop { background: rgba(20, 18, 15, 0.86); }
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs">
+    <button id="tab-match">Wikidata matches<span></span></button>
+    <button id="tab-date">Artwork dates<span></span></button>
+  </div>
+  <div class="progress"><i></i></div>
+  <div class="place"></div>
+</header>
+<main></main>
+<footer>
+  <button class="main" id="yes"><kbd>Y</kbd><span></span></button>
+  <button id="no"><kbd>N</kbd><span></span></button>
+  <button id="edit"><kbd>E</kbd><span></span></button>
+  <button id="open"><kbd>O</kbd><span></span></button>
+  <button id="post"><kbd>P</kbd>Blog post</button>
+  <button id="prev" aria-label="Previous"><kbd>←</kbd></button>
+  <button id="next"><kbd>→</kbd>Skip</button>
+  <button id="undo"><kbd>U</kbd>Undo</button>
+  <div id="status" role="status"></div>
+</footer>
+<dialog><img alt=""></dialog>
+<script>
+const $ = (s) => document.querySelector(s);
+const main = $("main"), dialog = $("dialog"), statusLine = $("#status");
+const state = { kind: "match", match: [], date: [], at: { match: 0, date: 0 }, counts: null, undo: 0, busy: false };
+let choice = 0;          // which candidate (match) or year option (date) is picked
+
+/* Everything shown comes from the blog or Wikidata, so it's always set as text. */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "class") node.className = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.flat().filter((c) => c != null && c !== false));
+  return node;
+}
+const link = (href, text) => el("a", { href, target: "_blank", rel: "noreferrer" }, text);
+const image = (src, alt = "", cls) => el("img", { src, alt, class: cls, onerror: (e) => e.target.classList.add("gone") });
+const wikidataUrl = (q) => `https://www.wikidata.org/wiki/${q}`;
+const item = () => state[state.kind][state.at[state.kind]];
+const life = (p) => p?.birth || p?.death ? `${p.birth ?? "?"}–${p.death ?? ""}` : null;
+
+function say(text, warn = false) {
+  statusLine.textContent = text;
+  statusLine.classList.toggle("warn", warn);
+}
+
+/* --- Wikidata, asked as you go: pictures, and facts the archive's copy lacks --- */
+const known = new Map();   // qid -> promise of {label, description, birth, death, image, year, ...}
+function lookUp(qids) {
+  const todo = qids.filter((q) => !known.has(q));
+  if (todo.length) {
+    const url = "https://www.wikidata.org/w/api.php?" + new URLSearchParams({
+      action: "wbgetentities", ids: todo.join("|"), props: "labels|descriptions|claims|sitelinks",
+      languages: "en|mul|fr|de|es|it", languagefallback: "1", sitefilter: "enwiki", format: "json", origin: "*" });
+    const got = fetch(url).then((r) => r.ok ? r.json() : Promise.reject(new Error(r.status)))
+      .then((d) => d.entities ?? Promise.reject(new Error(d.error?.info)));
+    for (const q of todo) {
+      const one = got.then((all) => readEntity(q, all[q]));
+      one.catch(() => known.delete(q));   // so it's asked again next time
+      known.set(q, one);
+    }
+  }
+  return Promise.all(qids.map((q) => known.get(q)));
+}
+function readEntity(qid, e) {
+  if (!e || "missing" in e) return null;
+  const claim = (p) => e.claims?.[p]?.[0]?.mainsnak?.datavalue?.value;
+  const year = (p) => { const m = /^([+-]\d+)/.exec(claim(p)?.time ?? ""); return m ? Number(m[1]) : null; };
+  const text = (o) => (o?.en ?? o?.mul ?? Object.values(o ?? {})[0])?.value;
+  const file = claim("P18");
+  return {
+    qid: e.id ?? qid, label: text(e.labels) ?? qid, description: text(e.descriptions) ?? "",
+    birth: year("P569"), death: year("P570"), made: year("P571"), enwiki: e.sitelinks?.enwiki?.title,
+    image: file && `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=400`,
+  };
+}
+
+/* --- the two kinds of item --- */
+function artistFacts(a) {
+  return [["Described as", a.descriptor], ["Lived", life(a)]].filter(([, v]) => v)
+    .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]);
+}
+function zoomable(id, alt) {
+  return el("button", { "aria-label": `Enlarge ${alt}`, onclick: () => zoom(`/full/${id}`) }, image(`/thumb/${id}`, alt));
+}
+function zoom(src) { dialog.firstElementChild.src = src; dialog.showModal(); }
+dialog.addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => dialog.firstElementChild.removeAttribute("src"));
+
+function renderMatch(it) {
+  const a = it.artist ?? {};
+  return [
+    el("section", {},
+      el("p", { class: "from" }, "In the archive"),
+      el("h1", {}, it.name),
+      el("dl", { class: "facts" }, artistFacts(a)),
+      el("div", { class: "works" }, it.works.map((w) => zoomable(w.image, w.title ?? "Untitled work")))),
+    el("section", {},
+      el("p", { class: "from" }, "On Wikidata"),
+      el("div", { id: "person" }),
+      it.candidates.length > 1 && el("ol", { class: "options" }, it.candidates.map((c, i) =>
+        el("li", {}, el("button", { "data-option": i, onclick: () => choose(i) }, el("kbd", {}, String(i + 1)),
+          el("span", {}, c.label ?? c.qid, el("small", {}, [c.description, life(c)].filter(Boolean).join(" · ") || "No description")))))),
+      el("form", { hidden: "", onsubmit: addPerson },
+        el("input", { "aria-label": "Wikidata ID or link", placeholder: "Wikidata ID or link", autocomplete: "off", spellcheck: "false" }),
+        el("button", {}, "Look up"))),
+  ];
+}
+function showPerson() {
+  const it = item(), c = it.candidates[choice], a = it.artist ?? {};
+  const gap = a.birth && c.birth ? Math.abs(a.birth - c.birth) : null;
+  const rows = [
+    ["Described as", c.description || "No description"],
+    ["Lived", life(c), gap == null ? "" : gap <= 1 ? "agree" : "differ"],
+    ["Born in", c.birthplace], ["Country", c.countries?.join(", ")], ["Work", c.occupations?.slice(0, 6).join(", ")],
+  ].filter(([, v]) => v);
+  $("#person").replaceChildren(el("div", { class: "person" },
+    el("div", {},
+      el("h2", { class: "who" }, c.label ?? c.qid),
+      el("dl", { class: "facts" }, rows.flatMap(([k, v, cls]) => [el("dt", {}, k),
+        el("dd", { class: cls || null }, v, cls === "differ" ? ` (the archive has ${a.birth})` : cls && " (birth year matches)")])),
+      el("div", { class: "links" }, link(wikidataUrl(c.qid), c.qid),
+        c.enwiki && link(`https://en.wikipedia.org/wiki/${encodeURIComponent(c.enwiki.replaceAll(" ", "_"))}`, "Wikipedia"))),
+    c.image && image(c.image, `Wikidata's picture for ${c.label}`, "portrait")));
+}
+
+function renderDate(it) {
+  const a = it.artist, many = it.images.length > 1;
+  return [
+    el("section", {}, el("div", { class: many ? "shots many" : "shots" }, it.images.map((id) => {
+      const b = zoomable(id, it.title); b.className = "shot"; return b; }))),
+    el("section", {},
+      el("p", { class: "from" }, [a.name, life(a)].filter(Boolean).join(", ")),
+      el("h1", {}, it.title),
+      el("p", { class: "year", id: "year" }, it.year || "?"),
+      el("p", { class: "note warn", id: "odd", hidden: "" }),
+      el("p", { class: "note" }, it.confidence && el("strong", {}, `${it.confidence[0].toUpperCase()}${it.confidence.slice(1)} confidence. `), it.note),
+      el("dl", { class: "facts" },
+        many && [el("dt", {}, "Applies to"), el("dd", {}, `${it.images.length} images with this title`)],
+        it.beside.length > 0 && [el("dt", {}, "Same post"), el("dd", {}, `Works dated ${it.beside.join(", ")}`)]),
+      el("div", { class: "links" }, it.links.map((u) => link(u, new URL(u).hostname.replace(/^www\./, "")))),
+      it.options.length > 0 && el("ol", { class: "options" }, it.options.map((y, i) =>
+        el("li", {}, el("button", { "data-option": i, onclick: () => choose(i) }, el("kbd", {}, String(i + 1)), y)))),
+      it.qids.length > 0 && el("ul", { class: "options pair", id: "wikiworks" }, it.qids.map((q) => el("li", {}, link(wikidataUrl(q), q)))),
+      el("form", { hidden: "", onsubmit: (e) => { e.preventDefault(); decide("confirmed", e.target.elements[0].value); } },
+        el("input", { "aria-label": "Year", placeholder: "1965, c.1965, 1960-65, 1950s", autocomplete: "off", value: it.year }),
+        el("button", {}, "Save year"))),
+  ];
+}
+
+function showYear(it, text) {
+  const { birth, death } = it.artist, year = parseInt(String(text ?? "").replace(/^c\.\s*/, ""));
+  const odd = birth && year < birth + 10 ? `The artist was born in ${birth}.`
+    : death && year > death ? `The artist died in ${death}.` : "";
+  $("#year").textContent = text || "?";
+  $("#odd").textContent = odd;
+  $("#odd").hidden = !odd;
+}
+
+/* --- drawing --- */
+function render() {
+  const { kind, counts } = state, list = state[kind];
+  state.at[kind] = Math.max(0, Math.min(state.at[kind], list.length - 1));
+  const it = item();
+  for (const k of ["match", "date"]) {
+    $(`#tab-${k}`).setAttribute("aria-pressed", k === kind);
+    $(`#tab-${k} span`).textContent = counts[k].waiting;
+  }
+  const { waiting, reviewed } = counts[kind];
+  $(".progress i").style.transform = `scaleX(${reviewed / (waiting + reviewed || 1)})`;
+  $(".place").textContent = it ? `${state.at[kind] + 1} of ${list.length} left` : "";
+  for (const b of document.querySelectorAll("footer button")) b.disabled = !it;
+  $("#undo").disabled = !state.undo;
+  if (!it) return renderEmpty();
+
+  $("#yes span").textContent = kind === "match" ? "Same person" : "Right year";
+  $("#no span").textContent = kind === "date" ? "Wrong" : it.candidates.length > 1 ? "None of these" : "Not them";
+  $("#edit span").textContent = kind === "match" ? "Someone else" : "Change year";
+  $("#open span").textContent = kind === "match" ? "Wikidata" : "Source";
+  $("#post").disabled = !postUrl(it);
+  for (const img of main.querySelectorAll("img")) if (!img.complete) img.removeAttribute("src");   // stop loading
+  main.replaceChildren(el("div", { class: "item" }, kind === "match" ? renderMatch(it) : renderDate(it)));
+  scrollTo(0, 0);
+  choose(kind === "date" && it.options.length ? -1 : 0);
+  enrich(it);
+}
+function renderEmpty() {
+  const other = state.kind === "match" ? "date" : "match", left = state.counts[other].waiting;
+  main.replaceChildren(el("div", { class: "empty" },
+    el("h1", {}, state.kind === "match" ? "Every match is reviewed" : "Every date is reviewed"),
+    left > 0 && el("p", {}, `${left} ${other === "match" ? "Wikidata matches" : "artwork dates"} still to go: press Tab for the other list.`),
+    el("p", {}, "The next daily refresh puts your decisions on the site. To do it now, run ",
+      el("code", {}, ".venv/bin/python scripts/refresh.py"), " and then ", el("code", {}, ".venv/bin/python scripts/publish.py"), ".")));
+}
+/* Skipping quickly past items asks for nothing: only pausing on one does. */
+const paused = (it) => new Promise((done) => setTimeout(() => done(item() === it), 200));
+async function enrich(it) {
+  const qids = it.kind === "match" ? it.candidates.map((c) => c.qid) : it.qids;
+  if (qids.some((q) => !known.has(q)) && !await paused(it)) return;
+  try {
+    const found = qids.length ? await lookUp(qids) : [];
+    if (item() !== it) return;
+    if (it.kind === "match") {
+      found.forEach((f, i) => { if (f) for (const k in f) if (k !== "qid") it.candidates[i][k] ||= f[k]; });
+      showPerson();
+    } else if (found.length) {
+      $("#wikiworks").replaceChildren(...found.filter(Boolean).map((f) => el("li", {},
+        el("button", { onclick: () => open(wikidataUrl(f.qid), "_blank", "noreferrer") },
+          f.image ? image(f.image, f.label) : null,
+          el("span", {}, `${f.label}${f.made ? `, ${f.made}` : ""}`, el("small", {}, f.description || f.qid))))));
+    }
+  } catch {
+    if (item() === it) say("Wikidata didn't answer, so its pictures are missing.");
+  }
+  if (!await paused(it)) return;
+  const next = state[state.kind][state.at[state.kind] + 1];   // so the next one is instant
+  if (next) {
+    lookUp(next.kind === "match" ? next.candidates.map((c) => c.qid) : next.qids).catch(() => {});
+    for (const id of next.images ?? next.works.map((w) => w.image)) new Image().src = `/thumb/${id}`;
+  }
+}
+
+/* --- doing --- */
+function choose(i) {
+  const it = item(), options = it.kind === "match" ? it.candidates : it.options;
+  if (i >= options.length && options.length) return;
+  choice = i;
+  for (const b of main.querySelectorAll("[data-option]")) b.setAttribute("aria-pressed", Number(b.dataset.option) === i);
+  if (it.kind === "match") showPerson();
+  else showYear(it, it.options.length ? it.options[i] : it.year);
+}
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error("Not saved: the review script has stopped. Start it again, then reload."); });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  state.counts = d.counts; state.undo = d.undo;
+  return d;
+}
+async function busy(work) {   // one save at a time, so a quick second key can't hit the wrong row
+  if (state.busy) return;
+  state.busy = true;
+  try { await work(); } catch (e) { say(e.message, true); } finally { state.busy = false; }
+}
+function decide(status, typed) {
+  const it = item();
+  if (!it) return;
+  let value = null, details = null;
+  if (status === "confirmed" && it.kind === "match") {
+    details = it.candidates[choice]; value = details.qid;
+  } else if (status === "confirmed") {
+    value = typed ?? (it.options.length ? it.options[choice] : it.year);
+    if (!value) return say("Pick a year with its number, or press E to type one.", true);
+  }
+  return busy(async () => {
+    await post("/api/decide", { id: it.id, status, value, details });
+    const list = state[it.kind], i = list.indexOf(it);
+    gone.push({ it, i });
+    list.splice(i, 1);
+    if (i < state.at[it.kind]) state.at[it.kind]--;
+    document.activeElement?.blur();
+    render();
+    say(`${it.name ?? it.title}: ${status === "wrong" ? "marked wrong" : it.kind === "match" ? `matched to ${details.label ?? value}` : `dated ${value}`}`);
+  });
+}
+const gone = [];   // decided items, for undo
+function undo() {
+  return busy(async () => {
+    const { id } = await post("/api/undo", {});
+    const at = gone.findLastIndex((g) => g.it.id === id);
+    if (at < 0) await load();   // decided before the page was reloaded
+    else { const [{ it, i }] = gone.splice(at, 1); state[it.kind].splice(i, 0, it); }
+    state.kind = id.startsWith("match/") ? "match" : "date";
+    state.at[state.kind] = Math.max(0, state[state.kind].findIndex((x) => x.id === id));
+    render();
+    say("Undone");
+  });
+}
+function move(by) {
+  const i = state.at[state.kind] + by;
+  if (i < 0 || i >= state[state.kind].length) return say(by > 0 ? "That's the last one." : "That's the first one.");
+  state.at[state.kind] = i;
+  say(""); render();
+}
+function edit() {
+  const form = main.querySelector("form");
+  if (!form) return;
+  form.hidden = false;
+  form.elements[0].focus(); form.elements[0].select();
+}
+async function addPerson(e) {
+  e.preventDefault();
+  const it = item(), input = e.target.elements[0], qid = /\bQ[1-9]\d*\b/i.exec(input.value)?.[0].toUpperCase();
+  if (!qid) return say("Paste a Wikidata ID or link, such as Q5582.", true);
+  let at = it.candidates.findIndex((c) => c.qid === qid);
+  if (at < 0) {
+    let found;
+    try { [found] = await lookUp([qid]); }
+    catch { return say("Wikidata didn't answer. Try again in a moment.", true); }
+    if (!found) return say(`Wikidata has no ${qid}.`, true);
+    at = it.candidates.push(found) - 1;
+    if (item() !== it) return;
+    main.replaceChildren(el("div", { class: "item" }, renderMatch(it)));
+  }
+  document.activeElement?.blur();
+  choose(at);
+  say("Press Y to match them.");
+}
+const postUrl = (it) => it.post?.url ?? it.artist?.posts?.[0]?.url;
+const openTab = (url) => url && open(url, "_blank", "noreferrer");
+function openSource() {
+  const it = item();
+  openTab(it.kind === "match" ? wikidataUrl(it.candidates[choice].qid) : it.links[0] ?? (it.qids[0] && wikidataUrl(it.qids[0])));
+}
+function show(kind) { state.kind = kind; say(""); render(); }
+
+const actions = {
+  yes: () => decide("confirmed"), no: () => decide("wrong"), edit, open: openSource,
+  post: () => openTab(postUrl(item())), prev: () => move(-1), next: () => move(1), undo,
+};
+const keys = { y: "yes", Enter: "yes", n: "no", e: "edit", o: "open", p: "post", ArrowLeft: "prev", ArrowRight: "next", u: "undo" };
+for (const [id, run] of Object.entries(actions)) $(`#${id}`).addEventListener("click", (e) => { e.currentTarget.blur(); run(); });
+for (const k of ["match", "date"]) $(`#tab-${k}`).addEventListener("click", (e) => { e.currentTarget.blur(); show(k); });
+
+addEventListener("keydown", (e) => {
+  if (!state.counts || e.metaKey || e.ctrlKey || e.altKey || dialog.open) return;
+  if (e.target.matches("input")) {
+    if (e.key === "Escape") { e.target.form.hidden = true; e.target.blur(); }
+    return;
+  }
+  if (e.repeat && !e.key.startsWith("Arrow")) return;   // a held key decides once
+  if (e.key === "Enter" && e.target.matches("button, a")) return;
+  if (e.key === "Tab" && !e.shiftKey && document.activeElement === document.body && !item()) {
+    e.preventDefault(); return show(state.kind === "match" ? "date" : "match");
+  }
+  const id = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (id && !$(`#${id}`).disabled) { e.preventDefault(); actions[id](); }
+  else if (/^[1-9]$/.test(e.key) && item()) choose(Number(e.key) - 1);
+});
+
+async function load() {
+  const d = await (await fetch("/api/queue")).json();
+  Object.assign(state, { match: d.match, date: d.date, counts: d.counts, undo: d.undo });
+  gone.length = 0;
+}
+load().then(() => { if (!state.match.length && state.date.length) state.kind = "date"; render(); })
+  .catch(() => say("Couldn't load the lists. Is scripts/review.py still running?", true));
+</script>
+</body>
+</html>

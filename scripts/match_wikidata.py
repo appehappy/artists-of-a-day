@@ -6,8 +6,8 @@ candidates' key facts with SPARQL, score them (aotd/wikidata.py), and record the
 curation/wikidata_matches.csv. Facts for every match go to
 <ARCHIVE_ROOT>/derived/wikidata_artists.json for build_db.py to merge.
 
-Review: rows with status needs_review can be edited by hand — set status to
-'confirmed' (optionally changing qid) or 'wrong'. Those rows are never
+Review: scripts/review.py goes through the needs_review rows, or edit them by hand — set
+status to 'confirmed' (optionally changing qid) or 'wrong'. Those rows are never
 overwritten. All responses are cached under <ARCHIVE_ROOT>/raw/wikidata/, so
 re-runs only query artists that are new.
 
@@ -211,6 +211,13 @@ def fetch_records(template, parser, cache, qids, batch, what):
         time.sleep(1)
 
 
+def load_matches():
+    if not MATCHES.exists():
+        return {}
+    with open(MATCHES, newline="") as f:
+        return {r["slug"]: r for r in csv.DictReader(f)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--limit", type=int, help="only the first N artists (for testing)")
@@ -228,10 +235,7 @@ def main():
     if args.limit:
         artists = artists[:args.limit]
 
-    previous = {}
-    if MATCHES.exists():
-        with open(MATCHES, newline="") as f:
-            previous = {r["slug"]: r for r in csv.DictReader(f)}
+    previous = load_matches()
 
     # 1. Find candidates: exact names in batches, then fuzzy search for the rest
     searches = JsonlCache(CACHE / "search.jsonl")
@@ -270,7 +274,9 @@ def main():
     fetch_records(REF_QUERY, parse_refs, refs,
                   {refs[r]["country"] for r in ref_ids if refs[r].get("country")}, 150, "countries")
 
-    # 3. Score and decide
+    # 3. Score and decide. The lookups can take minutes: read the file again, so matches
+    # reviewed meanwhile (scripts/review.py) are kept.
+    previous = load_matches()
     rows, facts = [], {}
     for a in artists:
         prev = previous.get(a["slug"])
